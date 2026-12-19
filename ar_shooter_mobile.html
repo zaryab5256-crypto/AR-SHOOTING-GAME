@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070b12">
+<title>AR Shooter — Mobile Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b12;color:#fff;font-family:system-ui,Arial,sans-serif;touch-action:none}
+#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:radial-gradient(circle at 50% 45%,#273746,#090d14 70%);display:none}
+#fallback{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#304352 0,#17232e 42%,#080c12 100%);display:grid;place-items:center;text-align:center;padding:28px;color:#c9d8e5}
+#fallback .room{font-size:68px;opacity:.25}#fallback p{max-width:300px;line-height:1.45}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,#0008,transparent 28%,transparent 70%,#0009);pointer-events:none}
+#hud{position:absolute;inset:0;pointer-events:none}
+.pill{background:#07101dcc;border:1px solid #ffffff40;border-radius:18px;padding:8px 13px;backdrop-filter:blur(8px);font-weight:800;letter-spacing:.04em}
+#top{position:absolute;top:max(14px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mission{font-size:11px;color:#a9f5ff}#clock{font-variant-numeric:tabular-nums}
+#crosshair{position:absolute;left:50%;top:48%;width:42px;height:42px;transform:translate(-50%,-50%);opacity:.9}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#dffcff;box-shadow:0 0 8px #00eaff}
+#crosshair:before{width:2px;height:42px;left:20px}#crosshair:after{height:2px;width:42px;top:20px}
+.corner{position:absolute;width:10px;height:10px;border:2px solid #9af7ff}
+#targets{position:absolute;inset:0;pointer-events:none}
+.target{position:absolute;width:58px;height:58px;border:3px solid #ff405e;border-radius:50%;display:grid;place-items:center;color:#fff;background:#ff29401b;box-shadow:0 0 16px #ff284b99,inset 0 0 12px #ff284b55;transform:translate(-50%,-50%);font-size:25px}
+.target:after{content:"";position:absolute;inset:8px;border:1px dashed #ff9baa;border-radius:50%}
+#bottom{position:absolute;left:14px;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;pointer-events:none}
+.control{pointer-events:auto;border:2px solid #ffffff80;background:#07101dcc;color:white;border-radius:50%;width:82px;height:82px;font-weight:900;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0008}
+#fire{width:96px;height:96px;border-color:#ff6177;background:#b4142dcc;font-size:16px}
+#aim{font-size:12px}#reload{width:58px;height:58px;font-size:11px}
+#ammo{position:absolute;right:18px;bottom:125px;font-size:13px}
+#score{position:absolute;left:18px;bottom:125px;font-size:13px}
+#startScreen{position:absolute;inset:0;display:grid;place-items:center;background:#050910d9;z-index:5;padding:22px;text-align:center}
+.panel{width:min(360px,100%);padding:25px 22px;border-radius:24px;border:1px solid #8defff55;background:linear-gradient(145deg,#172b3beF,#080e18f5);box-shadow:0 20px 70px #000b}
+h1{margin:0 0 5px;font-size:30px;letter-spacing:.06em}h1 span{color:#ff536e}
+.sub{color:#a9c1d1;font-size:13px;line-height:1.5;margin:10px 0 20px}
+.primary{border:0;border-radius:14px;padding:15px 22px;width:100%;font-weight:900;font-size:15px;color:#061018;background:linear-gradient(90deg,#9cf7ff,#4bd8ed)}
+.small{font-size:11px;color:#8199aa;margin-top:13px;line-height:1.4}
+#message{position:absolute;left:50%;top:31%;transform:translateX(-50%);font-size:22px;font-weight:1000;text-shadow:0 2px 10px #000;white-space:nowrap;opacity:0;transition:opacity .15s}
+#endScreen{position:absolute;inset:0;z-index:6;display:none;place-items:center;background:#03070bdc;padding:22px;text-align:center}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<video id="camera" autoplay playsinline muted></video>
+<div id="fallback"><div><div class="room">⌖</div><h2>AR CAMERA ARENA</h2><p>Camera view will appear here. Start the mission and allow camera access to place virtual targets over your surroundings.</p></div></div>
+<div id="shade"></div><div id="targets"></div><div id="crosshair"></div><div id="message">TARGET DOWN</div><div id="flash"></div>
+<div id="hud">
+ <div id="top"><div class="pill" id="mission">MISSION 01 · TRAINING</div><div class="pill" id="clock">01:00</div><div class="pill" id="health">♥ 3</div></div>
+ <div class="pill" id="score">SCORE 000</div><div class="pill" id="ammo">AMMO 6 / 6</div>
+ <div id="bottom"><button class="control" id="aim">AIM<br>STEADY</button><button class="control" id="reload">↻<br>RELOAD</button><button class="control" id="fire">FIRE</button></div>
+</div>
+<div id="startScreen"><div class="panel"><h1>AR <span>SHOOTER</span></h1><div style="color:#9cf7ff;font-weight:800;font-size:12px;letter-spacing:.2em">CAMERA TRAINING SIMULATOR</div><p class="sub">Find the glowing virtual targets in your camera view. Tap FIRE when the crosshair is over a target. You have 60 seconds.</p><button class="primary" id="start">START MISSION</button><div class="small">Camera permission is used only to show your live view. This prototype overlays game targets; it does not detect or track real people.</div></div></div>
+<div id="endScreen"><div class="panel"><h1 id="endTitle">MISSION COMPLETE</h1><p class="sub" id="endText"></p><button class="primary" id="again">PLAY AGAIN</button></div></div>
+<script>
+const video=document.getElementById('camera'), fallback=document.getElementById('fallback'), targetsEl=document.getElementById('targets');
+const startScreen=document.getElementById('startScreen'), endScreen=document.getElementById('endScreen');
+let score=0,ammo=6,time=60,health=3,running=false,aiming=false,items=[],timer=null,spawnTimer=null,lastShot=0;
+const $=id=>document.getElementById(id);
+function hud(){ $('score').textContent='SCORE '+String(score).padStart(3,'0');$('ammo').textContent=`AMMO ${ammo} / 6`;$('clock').textContent='00:'+String(time).padStart(2,'0');$('health').textContent='♥ '+health; }
+async function cameraOn(){
+ try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;video.style.display='block';fallback.style.display='none';await video.play();}
+ catch(e){fallback.style.display='grid';fallback.querySelector('p').textContent='Camera access was not available. You can still play the training overlay. Open this page in Chrome and allow camera permission.';}
+}
+function spawn(){
+ if(!running)return;
+ const el=document.createElement('div');el.className='target';el.textContent='✦';
+ const x=12+Math.random()*76,y=20+Math.random()*55;
+ el.style.left=x+'%';el.style.top=y+'%';targetsEl.appendChild(el);
+ const item={el,x,y,life:0};items.push(item);
+ setTimeout(()=>{if(items.includes(item)){el.remove();items=items.filter(a=>a!==item);}},4200);
+}
+function end(win){running=false;clearInterval(timer);clearInterval(spawnTimer);$('endTitle').textContent=win?'MISSION COMPLETE':'MISSION FAILED';$('endText').textContent=`Final score: ${score}. Targets cleared: ${score/100}.`;endScreen.style.display='grid';}
+async function begin(){
+ startScreen.style.display='none';endScreen.style.display='none';score=0;ammo=6;time=60;health=3;items.forEach(i=>i.el.remove());items=[];running=true;hud();cameraOn();
+ for(let i=0;i<3;i++)spawn();spawnTimer=setInterval(()=>{if(items.length<4)spawn();},1600);
+ timer=setInterval(()=>{time--;hud();if(time<=0)end(score>=500);},1000);
+}
+function fire(){
+ if(!running)return;
+ if(ammo<=0){$('message').textContent='RELOAD!';$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,500);return;}
+ ammo--;hud();lastShot=Date.now();$('flash').style.opacity='.22';setTimeout(()=>$('flash').style.opacity='0',65);
+ // hit test around the centre crosshair with a generous mobile-friendly radius
+ let hit=null,best=999;
+ for(const it of items){const dx=(it.x-50)*innerWidth/100,dy=(it.y-48)*innerHeight/100,d=Math.hypot(dx,dy);if(d<65&&d<best){best=d;hit=it;}}
+ if(hit){hit.el.remove();items=items.filter(i=>i!==hit);score+=100;$('message').textContent='TARGET DOWN +100';$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,650);if(score>=1000)end(true);else if(items.length<3)spawn();}
+ else { $('message').textContent='MISS';$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,450); }
+}
+$('start').onclick=begin;$('again').onclick=begin;$('fire').onclick=fire;
+$('reload').onclick=()=>{if(running){ammo=6;hud();$('message').textContent='RELOADED';$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,500);}};
+$('aim').onclick=()=>{aiming=!aiming;$('aim').style.borderColor=aiming?'#9cf7ff':'#ffffff80';$('crosshair').style.transform=aiming?'translate(-50%,-50%) scale(1.35)':'translate(-50%,-50%)';};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){clearInterval(timer);clearInterval(spawnTimer);running=false;$('message').textContent='PAUSED — RETURN TO MENU';$('message').style.opacity=1;}});
+hud();
+</script>
+</body></html>
